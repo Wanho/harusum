@@ -1313,7 +1313,10 @@ function saveDawn(){DAWN=JSON.stringify(S);save(1)}
 // 이름은 서버에 보내지 않는다. 이름과 숫자로 만든 암호문만 열쇠로 쓴다.
 function strip(o){const q=J0(JSON.stringify(o));q.S.name='';const d=J0(q.D);if(d){d.name='';q.D=JSON.stringify(d)}return q}
 function named(o,n){if(!o||!o.S)return null;o.S.name=n;const d=J0(o.D);if(d){d.name=n;o.D=JSON.stringify(d)}return o}
-async function keyOf(p){const b=new TextEncoder().encode('harusum|'+norm(p.n)+'|'+p.p),h=await crypto.subtle.digest('SHA-256',b);return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+// 닫히는 순간에도 바로 보낼 수 있게 한 번 만든 열쇠는 기억해 둔다
+const KEYS={};
+async function keyOf(p){const id=norm(p.n)+'|'+p.p;return KEYS[id]||(KEYS[id]=await hashOf(p))}
+async function hashOf(p){const b=new TextEncoder().encode('harusum|'+norm(p.n)+'|'+p.p),h=await crypto.subtle.digest('SHA-256',b);return[...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 async function rpc(fn,body,keep){const ac=new AbortController(),t=setTimeout(()=>ac.abort(),9000);try{const j=JSON.stringify(body),r=await fetch(SYNC.url+'/rest/v1/rpc/'+fn,{method:'POST',headers:{'Content-Type':'application/json',apikey:SYNC.key},body:j,signal:ac.signal,keepalive:!!keep&&j.length<6e4});if(!r.ok)throw Error('서버 '+r.status);return await r.json()}finally{clearTimeout(t)}}
 function push(o,keep){if(!remoteOn()||!o)return;const p={...PROF};if(o.S.name!==p.n)return;pend=pend.then(async()=>{try{await RM.put(p,o,keep||document.hidden);seenAt[p.n]=o.at;setSync('ok')}catch(e){setSync('off')}});return pend}
 async function pull(){const p={...PROF};if(!remoteOn()){setSync('');return}setSync('wait');try{const r=await RM.get(p);if(PROF.n!==p.n||PROF.p!==p.p||mode!=='title')return;const o=r&&named(r,p.n);if(o){seenAt[p.n]=o.at;if(!saved||o.at>saved.at){saved=o;LS.set(slot(p.n),JSON.stringify(o))}else if(saved.at>o.at)push(saved)}else if(saved&&!saved.S.fl.win)push(saved);setSync('ok');showCont()}catch(e){setSync('off')}}
