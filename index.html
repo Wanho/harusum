@@ -1446,7 +1446,12 @@ if(window.claude?.hot?.ready)window.claude.hot.ready(boot);else boot(window.clau
 <script>
 // 홈 화면에서 열지 않았으면 추가 방법을 알려 준다
 if(/iPad|iPhone|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)$('#addhome').hidden=navigator.standalone===true||matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
-if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.register('sw.js').catch(()=>{});navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&mode==='title')location.reload()})}
+if('serviceWorker'in navigator){const W=navigator.serviceWorker,had=!!W.controller;let last=0;
+  // 새 버전이 있는지 열 때마다 직접 확인하고, 처음 화면이면 바로 바꾼다
+  const chk=()=>{if(navigator.onLine===false||Date.now()-last<6e5)return;last=Date.now();W.getRegistration().then(r=>r?.update()).catch(()=>{})};
+  W.addEventListener('controllerchange',()=>{if(had&&mode==='title'&&document.activeElement?.tagName!=='INPUT')location.reload()});
+  W.register('sw.js',{updateViaCache:'none'}).then(chk).catch(()=>{});
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()})}
 navigator.storage?.persist?.().catch(()=>{});
 </script>
 </body></html>
