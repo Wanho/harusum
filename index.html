@@ -1300,7 +1300,7 @@ let cloudS=null;
 <script>
 /* ===== 저장: 이름마다 따로, 그리고 다른 기기와 맞추기 ===== */
 // 서버 주소와 공개용 키. 비어 있으면 이 기기에만 저장한다.
-const SYNC={url:'',key:''};
+const SYNC={url:'https://yvxjctpsoyuarfukvdve.supabase.co',key:'sb_publishable_eipIuGFERu7MegFR-GuW3g_Uk-IgVcd'};
 const OLDK='haru_save_v1',slot=n=>'haru_s_'+n,LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const norm=n=>String(n||'').normalize('NFC').trim(),J0=t=>{try{return JSON.parse(t)}catch(e){return null}};
 let DAWN=null,saved=null,svT=0,upT=0,RM=null,PROF={n:'준이',p:''},seenAt={},pend=Promise.resolve(),syncState='';
