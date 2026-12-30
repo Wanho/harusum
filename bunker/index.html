@@ -1107,6 +1107,17 @@ function task(o,d){o.done??=d;let i=0,q=null,wait=0,t0=0;const n=()=>{const s=o.
   draw(c,dt,t){t0+=dt;if(!wait){q.tick?.(dt);if(q.ok){o.on?.(i);if(i<o.steps.length-1){snd('pick');i++;n()}else{wait=o.wait||1.5;snd('ok');miniTxt(o.end||'해냈어요!');$('#ms').hidden=true}}}else if((wait-=dt)<=0)return end();
    c.save();o.bg(c,t,wait?i+1:i,q,dt,!!wait);if(!wait){q.s.draw?.(c,q,t,dt);q.draw?.(c,t,dt)}c.restore();o.top?.(c,t,wait?i+1:i,q,!!wait);
    if(!wait&&t0>-3.5)q.hint?.(c,t);const N=o.steps.length;for(let k=0;k<N;k++){const v=wait||k<i?1:k===i?clamp(q.p,0,1):0,w=(340-(N-1)*6)/N,x=20+k*(w+6);rr(c,x,12,w,9,4.5,'#1d1517aa');if(v>0)rr(c,x,12,max(9,w*v),9,4.500,v>=1?'#8bd46c':'#ffc933')}}});n()}
+Object.assign(GEST,{
+ // 가만히 기다리기
+ settle(s){const q={p:0,v:0,tap(){q.v=max(0,q.v-.4);miniTxt('건드리면 다시 뿌예져요. 손을 떼요')},tick(dt){q.v=min(1,q.v+dt/s.s);q.p=q.v;if(q.v>=1)q.ok=1}};return q},
+ // 두드려 찾기
+ knock(s){const P=s.pts.map(([x,y],i)=>({x,y,i,w:0}));let n=0;const q={p:0,P,tap(x,y){const a=P.find(a=>near2(x,y,a.x,a.y,30));if(!a)return;a.w=1;if(a.i===s.ans){n++;snd('hollow');miniTxt(n<3?'통통! 소리가 울려요. 한 번 더!':'여기다!');q.p=n/3;if(n>=3)q.ok=1}else{n=0;q.p=0;snd('thump');miniTxt('톡톡. 꽉 찬 소리예요')}}};return q},
+ // 대고 가만히 재기
+ scan(s){const P=s.pts.map(([l,x,y],i)=>({l,x,y,v:0,m:[1,1.15,.9][i]}));let on=false;const q={p:0,P,x:200,y:220,on:0,tap(x,y){on=true;q.x=x;q.y=y},move(x,y){if(on){q.x=x;q.y=y}},rel(){on=false},tick(dt){q.on=0;for(const p of P){if(p.ok)continue;if(near2(q.x,q.y,p.x,p.y,34)){q.on=1;p.v+=dt/1.6;if(random()<.2)snd('tick');if(p.v>=1){p.ok=1;snd('pick')}}else p.v=max(0,p.v-dt)}q.p=P.filter(p=>p.ok).length/3;if(q.p>=1)q.ok=1},hint(c,t){if(q.p<=0)HINT.line(c,t,[200,220],[P[0].x,P[0].y])}};return q},
+ // 도망 다니는 것을 잡기
+ catch(s){const L=Array.from({length:s.n},()=>({x:60+random()*260,y:s.y0+random()*(s.y1-s.y0),a:random()*7,t:random()*2}));const q={p:0,L,tap(x,y){const a=L.filter(a=>!a.ok).sort((a,b)=>hypot(a.x-x,a.y-y)-hypot(b.x-x,b.y-y))[0];if(a&&near2(x,y,a.x,a.y,s.r||38)){a.ok=1;snd('pick');q.p=L.filter(a=>a.ok).length/L.length;if(q.p>=1)q.ok=1}else{snd('tap');miniTxt(s.miss||'앗, 놓쳤어요! 움직일 곳을 보고 눌러요')}},tick(dt){for(const a of L){if(a.ok)continue;a.t-=dt;if(a.t<=0){a.a=random()*7;a.t=.5+random()*1.4;a.go=random()<.75}if(a.go){a.x+=cos(a.a)*s.sp*dt;a.y+=sin(a.a)*s.sp*.6*dt;if(a.x<34||a.x>346)a.a=PI-a.a;if(a.y<s.y0||a.y>s.y1)a.a=-a.a;a.x=clamp(a.x,34,346);a.y=clamp(a.y,s.y0,s.y1)}}}};return q},
+ // 골고루 굽기: 톡 치면 뒤집힌다
+ roast(s){const q={p:0,v:[0,0],f:0,fl:1,tap(){q.f=1-q.f;q.fl=0;snd('flip')},tick(dt){q.fl=min(1,q.fl+dt*5);const k=q.f;q.v[k]+=dt*(s.rate||.26);if(random()<.08)snd('rub');if(q.v[k]>1){q.v[k]=.35;miniTxt(s.over||'한쪽이 탈 뻔했어요! 더 자주 뒤집어요');snd('warn')}q.p=(min(1,q.v[0]/.62)+min(1,q.v[1]/.62))/2;if(q.p>=1)q.ok=1},hint(c,t){if(q.v[0]>.45&&q.v[1]<.05)finger(c,190,250,sin(t*6)>0)}};return q}});
 </script>
 <script>
 /* ===== 손으로 하는 일들 ===== */
@@ -1261,13 +1272,6 @@ const ventBG=(col,snow)=>function(c,t,n,q){bgr(c,snow?'#8fb9cf':'#a39d94',col);c
   if(!snow&&n===2){const x=q.x;c.save();c.translate(x,130);dot(c,0,0,70,'#8d979d');dot(c,0,0,62,'#c9c2b4');for(let i=-3;i<4;i++){line(c,[i*17,-58,i*17,58],2.5,'#7c878b');line(c,[-58,i*17,58,i*17],2.5,'#7c878b')}for(let i=0;i<30*(1-q.p);i++)dot(c,(hash(i,1)-.5)*100,(hash(i,2)-.5)*100,7,'#8d8478');c.restore();sprinkle(c,q,190,340,'#8d8478',90)}if(n>=(snow?2:4))for(let i=0;i<7;i++){const u=(t*1.1+i/7)%1;line(c,[60+i*44,40+u*90,60+i*44,58+u*90],4,`rgba(255,255,255,${.8-u*.7})`)}};
 function kettBG(c,t,n,q){room(c);rr(c,70,300,260,70,12,'#4a4550');const heat=q.s.lid?q.v:0,lv=n===0?q.v*.8:.6;rr(c,120,150,160,150,22,'#dcecef66');const Y=v=>294-v*130;c.save();c.beginPath();c.roundRect(124,154,152,142,18);c.clip();c.fillStyle=n>=2&&q.s.soup?'#e8c98a':'#8fcbe0';c.globalAlpha=.85;c.fillRect(120,Y(lv),160,200);c.globalAlpha=1;for(let i=0;i<heat*26;i++){const u=(t*(1+heat)+hash(i,1))%1;dot(c,134+hash(i,2)*132,296-u*(296-Y(lv)),2+heat*9*hash(i,4),'#ffffff99')}c.restore();rr(c,120,150,160,150,22,'#ffffff18');line(c,[122,190,84,160],18,'#cfd6d8');c.lineWidth=12;c.strokeStyle='#2b2f31';c.beginPath();c.arc(284,220,40,-1.3,1.3);c.stroke();if(n===0){mark(c,200,Y,156,.48,.66,t);im(c,'water',86,82,88,q.h?.7:.2);if(q.h)line(c,[126,96,170,110,180,Y(lv)],10,'#a9d6e4')}if(q.s.k==='turn'){line(c,[200+cos(q.a)*40,Y(lv)+20,220+cos(q.a)*20,60],8,'#a4713c')}if(q.s.lid){dot(c,200,150,62,'#8d979d',13);dot(c,200,146,52,'#cfd6d8',10);dot(c,200,135,9,'#2b2f31')}if(heat){label(c,round(15+heat*105>100?100:15+heat*105)+'도',326,120,20,86);dot(c,200,336,18,q.h?'#ff9d5c':'#d24a30');if(heat>.75)for(let i=0;i<5;i++){const u=(t*.8+i/5)%1;dot(c,84-u*20,150-u*90,8+u*16,`rgba(255,255,255,${.5-u*.5})`)}}else if(q.s.k==='hold'&&n>0)dot(c,200,336,18,'#d24a30')}
 const BOOKF=[['magnet','자석을 반으로|잘라도 N극과|S극이 또 생겨요'],['lemon','감자와 레몬으로도|작은 전기를|만들 수 있어요'],['cloth','거미줄은 같은|굵기의 강철만큼|튼튼해요'],['water','물은 얼면|부피가 커져서|얼음이 떠요'],['battery','번개의 온도는|태양 겉면보다|더 뜨거워요'],['coal','연필심과|다이아몬드는 같은|탄소로 되어 있어요'],['wire','금은 아주 잘 늘어나|1그램으로 3km|실을 만들어요'],['bean','대나무는 하루에|1미터 가까이|자라기도 해요'],['mirror','달빛은 사실|달에서 튕겨 온|햇빛이에요'],['cotton','뭉게구름 하나의|무게는 코끼리|100마리쯤 돼요']];
-Object.assign(GEST,{
- // 가만히 기다리기
- settle(s){const q={p:0,v:0,tap(){q.v=max(0,q.v-.4);miniTxt('건드리면 다시 뿌예져요. 손을 떼요')},tick(dt){q.v=min(1,q.v+dt/s.s);q.p=q.v;if(q.v>=1)q.ok=1}};return q},
- // 두드려 찾기
- knock(s){const P=s.pts.map(([x,y],i)=>({x,y,i,w:0}));let n=0;const q={p:0,P,tap(x,y){const a=P.find(a=>near2(x,y,a.x,a.y,30));if(!a)return;a.w=1;if(a.i===s.ans){n++;snd('hollow');miniTxt(n<3?'통통! 소리가 울려요. 한 번 더!':'여기다!');q.p=n/3;if(n>=3)q.ok=1}else{n=0;q.p=0;snd('thump');miniTxt('톡톡. 꽉 찬 소리예요')}}};return q},
- // 대고 가만히 재기
- scan(s){const P=s.pts.map(([l,x,y],i)=>({l,x,y,v:0,m:[1,1.15,.9][i]}));let on=false;const q={p:0,P,x:200,y:220,on:0,tap(x,y){on=true;q.x=x;q.y=y},move(x,y){if(on){q.x=x;q.y=y}},rel(){on=false},tick(dt){q.on=0;for(const p of P){if(p.ok)continue;if(near2(q.x,q.y,p.x,p.y,34)){q.on=1;p.v+=dt/1.6;if(random()<.2)snd('tick');if(p.v>=1){p.ok=1;snd('pick')}}else p.v=max(0,p.v-dt)}q.p=P.filter(p=>p.ok).length/3;if(q.p>=1)q.ok=1},hint(c,t){if(q.p<=0)HINT.line(c,t,[200,220],[P[0].x,P[0].y])}};return q}});
 </script>
 <script>
 /* ===== 일하기, 쉬기, 자기 ===== */
