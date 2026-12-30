@@ -822,7 +822,7 @@ function toast(t,c){if(mode==='title')return;const b=$('#toast'),d=document.crea
 function warn(p,t){if(!p.join)return;toast(t,'warn');snd('warn')}
 let talkQ=[];
 function say(L,cb){talkQ.push([...L.map(l=>({k:l[0],t:l[1]})),{cb}].filter(x=>x.t||x.cb));if($('#talk').hidden)nextTalk()}
-function nextTalk(){while(talkQ.length){const q=talkQ[0],l=q[0];if(!l){talkQ.shift();continue}if(l.cb){q.shift();if(!q.length)talkQ.shift();$('#talk').hidden=true;l.cb();if(!$('#talk').hidden)return;continue}
+let tkT=0;function nextTalk(){tkT=performance.now();while(talkQ.length){const q=talkQ[0],l=q[0];if(!l){talkQ.shift();continue}if(l.cb){q.shift();if(!q.length)talkQ.shift();$('#talk').hidden=true;l.cb();if(!$('#talk').hidden)return;continue}
     q.shift();const el=$('#tk'),p=S.ppl[ORDER.indexOf(l.k)];el.className=p?'':'nar';el.querySelector('b').textContent=p?nm(l.k):'';el.querySelector('p').textContent=l.t;if(p)bust(el.querySelector('canvas'),l.k,moodOf(p));if($('#talk').hidden){$('#talk').hidden=false;joy=null}return}
   $('#talk').hidden=true}
 function full(html,btns,see){const f=$('#full');f.className=see?'see':'';f.innerHTML=html+'<div class="btns"></div>';for(const[t,fn,c]of btns){const b=document.createElement('button');b.className=c||'go';b.textContent=t;b.onclick=()=>{snd('tap');f.hidden=true;fn()};f.lastChild.append(b)}f.hidden=false;f.scrollTop=0}
@@ -887,7 +887,7 @@ $('#sbd').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retur
   else if(d.p){if(!S.done[d.p]){S.pin=d.p;closeSheet()}}
   else if(d.x==='title'){save(1);closeSheet();toTitle()}else if(d.x)openSheet(d.x)};
 $('#sx').onclick=closeSheet;$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
-$('#talk').onclick=()=>{snd('tap');nextTalk()};
+$('#talk').onclick=()=>{if(performance.now()-tkT<650)return;snd('tap');nextTalk()}; // 읽기도 전에 마구 눌러 넘기는 것을 막는다
 function swap(i){if(!S.ppl[i].join||i===S.act)return;S.act=i;S.ppl[i].task='follow';trailReset();busy=null;goal=null;toast(J(nm(S.ppl[i].k),'이/가')+' 앞장서요')}
 
 /* ===== 지도 ===== */
@@ -904,6 +904,8 @@ function drawMap(cv,all){const c=cv.getContext('2d'),W=cv.width,s=W/184;if(!mapI
 let mini=null;const MC=$('#mc'),mx=MC.getContext('2d');
 function openMini(o){mini={t:0,...o};$('#mt').textContent=o.title;$('#mini').hidden=false;busy=null;joy=null;miniTxt(o.txt);$('#mb').hidden=!o.btn;$('#mb').textContent=o.btn||'';$('#ms').textContent=o.skip;$('#ms').hidden=false}
 const miniTxt=t=>$('#mp').textContent=t;
+// 순서를 외워서 넘어가지 못하게 자리를 섞는다
+const mix=n=>{const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 function shut(){mini=null;$('#mini').hidden=true}
 MC.onpointerdown=MC.onpointermove=e=>{if(!mini)return;const r=MC.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*380,y=(e.clientY-r.top)/r.height*380;if(e.type==='pointerdown'){try{MC.setPointerCapture(e.pointerId)}catch(_){}mini.px=x;mini.tap?.(x,y)}mini.move?.(x,y,e.type==='pointermove'?x-(mini.px??x):0);mini.px=x};
 MC.onpointerup=MC.onpointercancel=()=>{if(mini){mini.px=null;mini.rel?.()}};
@@ -912,7 +914,7 @@ $('#ms').onclick=()=>{if(performance.now()-mbT>450)mini?.skipf()}; // 옆 단추
 function tryFire(done,big){const w=weather(S.t),dr=S.fl.drill;let T=25,st=0,blow=0,hold=false,n=0,spin=0,puffs=[],msgT=0;learn('fire');
   const say2=t=>{miniTxt(t);msgT=2};
   const win=()=>{shut();add('grass',-1);cnt('lit');snd('fire');snd('ok');done()};
-  openMini({title:big?'봉화에 불 붙이기':'나뭇가지로 불 피우기',txt:dr?'활을 좌우로 빠르게 문질러 막대를 돌려요':'손바닥으로 비비듯 좌우로 빠르게 문질러요',skip:'천천히 피우기 (30분)',btn:'',skipf(){shut();pass(.5);if(mode!=='over'){add('grass',-1);cnt('lit');snd('fire');done()}},
+  openMini({title:big?'봉화에 불 붙이기':'나뭇가지로 불 피우기',txt:dr?'활을 좌우로 빠르게 문질러 막대를 돌려요':'손바닥으로 비비듯 좌우로 빠르게 문질러요',skip:'그만하기',skipf:shut,win,btn:'',
    move(x,y,dx){if(st===0&&dx){T+=min(60,abs(dx))*.26*(dr?1.6:1)*(1-w.wind*.25);spin+=dx*.05;if(random()<.25)snd('rub');if(random()<.4&&T>130)puffs.push([190+random()*16-8,262,1,T/400])}},
    down(){if(st===1){st=2;snd('ok');$('#mb').textContent='누르고 있다가 떼기';miniTxt('살살 후~ 불어요. 초록 칸에서 손을 떼요');}else if(st===2)hold=true},
    up(){if(st===2&&hold){hold=false;if(blow>.5&&blow<.86){n++;snd('pick');say2(n<3?`좋아요! 산소가 들어가 불씨가 커졌어요 (${n}/3)`:'붙었다!');for(let i=0;i<5;i++)puffs.push([190+random()*50-25,240,1,.9]);if(n>=3){st=3;{const m=mini;setTimeout(()=>{if(mini===m&&st===3)win()},1100)}}}else say2(blow<=.5?'너무 약해요. 조금 더 길게 불어요':'너무 세요! 불씨가 날아갈 뻔했어요');blow=0}},
@@ -943,10 +945,10 @@ function miniMirror(){let x=60,y=300,tx=60,ty=300,on=0,left=26;learn('mirror');c
     poly(c,[180,380,206,380,x+14,y,x-14,y],'#fff6c42e');dot(c,x,y,22,'#fff6c488');dot(c,x,y,11,'#ffffffdd');dot(c,193,372,30,'#8a9aa0');dot(c,193,372,24,'#e9fbff');rr(c,60,22,220,18,9,'#07272c');rr(c,60,22,max(18,220*clamp(on/3,0,1)),18,9,'#ff6a48');if(on>=3)return end(true);if(left<0)end(false)}})}
 
 // 증류기 조립: 물이 지나가는 순서대로 고른다
-function miniStill(done){const PT=[['바닷물 냄비','소금은 냄비에 남아요'],['모닥불','열을 받으면 물이 김으로 변해요 (증발)'],['대나무 관','김이 식으면서 다시 물방울이 돼요 (응결)'],['코코넛 그릇','깨끗한 물이 똑똑 떨어져요']],ord=[2,0,3,1];let n=0;learn('distil');
+function miniStill(done){const PT=[['바닷물 냄비','소금은 냄비에 남아요'],['모닥불','열을 받으면 물이 김으로 변해요 (증발)'],['대나무 관','김이 식으면서 다시 물방울이 돼요 (응결)'],['코코넛 그릇','깨끗한 물이 똑똑 떨어져요']],ord=mix(4);let n=0,lock=0;learn('distil');
   const go=()=>{shut();done()};
   openMini({title:'증류기 조립하기',txt:'바닷물이 깨끗한 물이 되는 순서대로 골라요',btn:'',skip:'나중에 하기',skipf:shut,down(){if(n>3)go()},
-   tap(x,y){if(n>3||y<306)return;const i=ord[clamp(floor((x-6)/92),0,3)];if(i<n)return;if(i===n){n++;snd('ok');miniTxt(PT[i][1]);if(n===4){$('#mb').hidden=false;$('#mb').textContent='증류기 완성';$('#ms').hidden=true;{const m=mini;setTimeout(()=>mini===m&&miniTxt('바닷물 → 김 → 물방울. 이것이 증류예요!'),1900)}}}else{snd('warn');miniTxt(n===0?'먼저 무엇을 끓일까요?':n===1?'물을 끓이려면 무엇이 필요할까요?':n===2?'김을 모아서 식히려면?':'떨어지는 물을 어디에 받을까요?')}},
+   tap(x,y){if(n>3||y<306||performance.now()<lock)return;const i=ord[clamp(floor((x-6)/92),0,3)];if(i<n)return;if(i===n){n++;snd('ok');miniTxt(PT[i][1]);if(n===4){$('#mb').hidden=false;$('#mb').textContent='증류기 완성';$('#ms').hidden=true;{const m=mini;setTimeout(()=>mini===m&&miniTxt('바닷물 → 김 → 물방울. 이것이 증류예요!'),1900)}}}else{snd('warn');lock=performance.now()+1800;const k=n;n=0;miniTxt((k?'처음부터 다시! ':'')+'먼저 무엇을 끓일까요?');if(0)miniTxt(n===0?'먼저 무엇을 끓일까요?':n===1?'물을 끓이려면 무엇이 필요할까요?':n===2?'김을 모아서 식히려면?':'떨어지는 물을 어디에 받을까요?')}},
    draw(c,dt,t){c.fillStyle='#123f3c';c.fillRect(0,0,380,380);c.fillStyle='#a8875a';c.beginPath();c.ellipse(190,286,250,56,0,0,7);c.fill();const gh=(k,f)=>{c.save();c.globalAlpha=n>k?1:.13;f();c.restore()};
     gh(1,()=>{c.save();c.translate(108,266);c.scale(1.9,1.9);DRAW.fire(c,rng(5));c.restore();if(n>1)flame(c,108,262,2.3,t)});
     gh(0,()=>{rr(c,64,170,88,56,14,'#6d7d84');rr(c,64,170,34,56,14,'#93a6ad');dot(c,108,170,44,'#b7c7cc',11);dot(c,108,170,37,'#1f7f8f',8);if(n>1)for(let i=0;i<5;i++)dot(c,84+i*12,170+sin(t*6+i)*2,3,'#b7f0ea');c.fillStyle='#fff';c.font='700 15px "IBM Plex Sans KR",sans-serif';c.textAlign='center';c.fillText('바닷물',108,206)});
@@ -1103,8 +1105,8 @@ function goLens(done){let h=.15,ty=.15,T=25,fo=.5+random()*.2,ok=0;learn('lens')
     rr(c,24,70,22,200,11,'#07272c');const q=192*clamp(T/330,0,1);rr(c,28,74+192-q,14,q,7,T>240?'#ff6a48':'#ffc64f');c.fillStyle='#07272c';c.font='700 19px "IBM Plex Sans KR",sans-serif';c.textAlign='left';c.fillText(round(T)+'도',20,58);c.font='700 16px "IBM Plex Sans KR",sans-serif';c.textAlign='center';c.fillText(e<.05?'초점이 맞았어요! 그대로!':h>F?'조금 내려요':'조금 올려요',190,372)}})}
 
 /* 순서 고르기 놀이: 정수기 */
-function pickOrder({title,txt,parts,ord,ask,fin,btn,draw,done,sci}){let n=0;learn(sci);const go=()=>{shut();done()};
-  openMini({title,txt,btn:'',skip:'나중에 하기',skipf:shut,down(){if(n>=parts.length)go()},tap(x,y){if(n>=parts.length||y<306)return;const i=ord[clamp(floor((x-6)/92),0,3)];if(i<n)return;if(i===n){n++;snd('ok');miniTxt(parts[i][1]);if(n===parts.length){$('#mb').hidden=false;$('#mb').textContent=btn;$('#ms').hidden=true;{const m=mini;setTimeout(()=>mini===m&&miniTxt(fin),1900)}}}else{snd('warn');miniTxt(ask[n])}},
+function pickOrder({title,txt,parts,ord,ask,fin,btn,draw,done,sci}){let n=0,lock=0;ord=mix(parts.length);learn(sci);const go=()=>{shut();done()};
+  openMini({title,txt,btn:'',skip:'나중에 하기',skipf:shut,down(){if(n>=parts.length)go()},tap(x,y){if(n>=parts.length||y<306||performance.now()<lock)return;const i=ord[clamp(floor((x-6)/92),0,3)];if(i<n)return;if(i===n){n++;snd('ok');miniTxt(parts[i][1]);if(n===parts.length){$('#mb').hidden=false;$('#mb').textContent=btn;$('#ms').hidden=true;{const m=mini;setTimeout(()=>mini===m&&miniTxt(fin),1900)}}}else{snd('warn');lock=performance.now()+1800;miniTxt((n?'처음부터 다시! ':'')+ask[n?0:n]);n=0}},
    draw(c,dt,t){draw(c,t,n);ord.forEach((i,k)=>{const x=6+k*92;rr(c,x,310,86,62,12,i<n?'#ff6a48':'#f6dca6');c.fillStyle=i<n?'#2b0a02':'#33240a';c.font='700 15px "IBM Plex Sans KR",sans-serif';c.textAlign='center';const w=parts[i][0].split(' ');w.forEach((q,j)=>c.fillText(q,x+43,w.length>1?336+j*20:346))})}})}
 const miniFilter=done=>pickOrder({title:'숯 정수기 조립하기',txt:'더러운 물이 위에서 아래로 지나가요. 맨 위부터 골라요',sci:'filter',btn:'정수기 완성',done,parts:[['굵은 돌','나뭇잎과 큰 찌꺼기를 막아요'],['고운 모래','작은 흙 알갱이를 걸러요'],['숯','냄새와 색을 빨아들여요'],['천과 잎','모래와 숯이 빠지지 않게 받쳐요']],ord:[2,0,3,1],ask:['큰 찌꺼기부터 막으려면 무엇이 맨 위에 와야 할까요?','돌 사이로 빠진 작은 흙은 무엇으로 거를까요?','흙은 걸렀는데 냄새와 색이 남았어요. 무엇이 필요할까요?','숯가루가 떨어지지 않게 받치려면?'],fin:'맑아졌어요! 그래도 세균은 남으니 꼭 끓여 마셔요',
   draw(c,t,n){c.fillStyle='#123f3c';c.fillRect(0,0,380,380);const X=125,Y=54,w=130;rr(c,X-8,Y-8,w+16,212,18,'#7fae45');rr(c,X,Y,w,196,12,'#dff3e6');const L=[['#8d857c',46],['#e8cf96',46],['#2b2d31',46],['#7cbd58',22]];let y=Y+30;L.forEach(([col,h],i)=>{if(n>i){rr(c,X,y,w,h,3,col);const R=rng(i+3);if(i===0)for(let k=0;k<12;k++)stoneShape(c,X+14+k%6*21,y+20+floor(k/6)*22,20,15,ROCK,R);if(i===1)for(let k=0;k<60;k++)dot(c,X+R()*w,y+R()*h,1.3,'#b99550');if(i===2)for(let k=0;k<26;k++)dot(c,X+6+R()*(w-12),y+5+R()*(h-10),4,k%2?'#44474d':'#1a1b1e',3)}else{c.setLineDash([5,5]);c.strokeStyle='#07272c44';c.lineWidth=2;c.strokeRect(X+4,y+3,w-8,h-6);c.setLineDash([])}y+=h});
