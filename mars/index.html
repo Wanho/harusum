@@ -61,7 +61,7 @@ h1,h2,.big{font-family:"Gasoek One","IBM Plex Sans KR",sans-serif;font-weight:40
     <div class="row" id="pinrow" hidden><label for="fampin">가족 숫자</label><input id="fampin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="숫자 4자리 (선택)"></div>
     <p id="syncmsg" hidden></p>
     <div class="seg" id="diff" role="group" aria-label="난이도"><button data-d="0.7" aria-pressed="false">쉬움</button><button data-d="1" aria-pressed="true">보통</button><button data-d="1.25" aria-pressed="false">실전</button></div>
-    <p id="addhome" hidden style="margin:0;font-size:15px;max-width:none">사파리의 공유 단추를 누르고 “홈 화면에 추가”를 고르면 앱처럼 쓸 수 있어요.</p><div id="tbtn"><button class="go" id="bcont" hidden>이어하기</button><button class="go" id="bnew">우주로 출발</button></div><div style="display:flex;justify-content:center;flex-wrap:wrap;gap:2px 10px"><a href="../" style="color:#ffd9a0;font-weight:500;padding:9px;text-underline-offset:4px">1편 하루섬</a><a href="../bunker/" style="color:#ffd9a0;font-weight:500;padding:9px;text-underline-offset:4px">2편 핵벙커</a><a href="../star/" style="color:#ffd9a0;font-weight:500;padding:9px;text-underline-offset:4px">4편 두달별</a></div>
+    <p id="addhome" hidden style="margin:0;font-size:15px;max-width:none">사파리의 공유 단추를 누르고 “홈 화면에 추가”를 고르면 앱처럼 쓸 수 있어요.</p><div id="tbtn"><button class="go" id="bcont" hidden>이어하기</button><button class="go" id="bnew">우주로 출발</button></div><div style="display:flex;justify-content:center;flex-wrap:wrap;gap:2px 10px"><a href="../" style="color:#ffd9a0;font-weight:500;padding:9px;text-underline-offset:4px">1편 하루섬</a><a href="../bunker/" style="color:#ffd9a0;font-weight:500;padding:9px;text-underline-offset:4px">2편 핵벙커</a></div>
   </div>
 </section>
 
@@ -1378,8 +1378,9 @@ function gymDo(){if(me().en<14)return toast('너무 지쳤어요. 쉬거나 다�
 const potWater=d=>task({title:'감자 물 주기',end:'물은 뿌리로 스며들고, 잎은 산소를 내놓아요',steps:[{k:'pots',txt:'물뿌리개를 옮기며 골고루! 초록 칸에서 멈춰요',pots:[0,1,2].map(i=>({x:90+i*100,lo:.5,hi:.8})),y:60,bot:150,rate:.42,over:'너무 많아요! 뿌리도 숨을 쉬어야 해요'}],
  bg(c,t,n,q){lab0(c);rr(c,24,180,332,150,20,'#8d979d');rr(c,34,190,312,130,14,'#6d3a28');const g=S.grow?.p||0;for(let i=0;i<3;i++){const x=90+i*100,H=26+g*60;line(c,[x,200,x+sin(t+i)*3,200-H],6,'#5b9a4d');for(let j=0;j<5;j++)dot(c,x+(j%2?15:-15)*(.4+g*.6),196-H*(.3+j*.16),6+g*8,j%2?'#6fbf55':'#8bd46c',4+g*4)}for(const p of n?[]:q.P){dot(c,p.x,212,34,`rgba(50,24,14,${min(.8,p.v)})`,16);rr(c,p.x-34,280,68,16,8,'#1a2430');rr(c,p.x-34+68*p.lo,277,68*(p.hi-p.lo),22,3,'#8bd46c55');bar(c,p.x-34,280,68,16,p.v,p.v>=p.lo&&p.v<=p.hi?'#8bd46c':'#4da8dc')}if(!n){for(const e of q.drops)line(c,[e[0],e[1],e[0],e[1]+9],3,'#a9e0f2');c.save();c.translate(q.x,60);rr(c,-26,-24,52,42,10,'#4d8fb5');line(c,[-22,0,-40,20],9,'#4d8fb5');dot(c,-40,24,12,'#33688a',6);c.restore()}}},d);
 function printBlk(k){closeSheet();const n=C('print')<1?8:C('print')<4?16:30;HAND.print(k,()=>{S.bk[k]=(S.bk[k]||0)+n;cnt('print');did(.2);toast(`${BLK[k][0]} ${n}개를 찍었어요. 짓기 단추를 눌러 봐요`)},n)}
-function goHome(){full(scene('mpad')+`<p>새싹이가 작은 손을 흔들었습니다. 감나무 새싹 옆에서 이곳을 지키기로 했습니다.</p>`,[['안녕, 화성',()=>miniLaunch(1,()=>miniDock('돌아갈 배와 만나기',crossway))]],1)}
-// 돌아가는 길의 갈림길: 지구로, 아니면 4편으로
+function goHome(){full(scene('mpad')+`<p>새싹이가 작은 손을 흔들었습니다. 감나무 새싹 옆에서 이곳을 지키기로 했습니다.</p>`,[['안녕, 화성',()=>miniLaunch(1,()=>miniDock('돌아갈 배와 만나기',NEXT4?crossway:ending))]],1)}
+// 돌아가는 길의 갈림길: 지구로, 아니면 4편으로. 4편이 닫혀 있으면 곧장 지구로 간다
+const NEXT4=0;
 function crossway(){full(scene('light')+`<p>지구로 돌아가는 길, 창밖에 이상한 빛이 나타났습니다. 빙글빙글 도는 무지개 같았습니다.</p><p>“아빠, 저 빛을 따라가 보면 안 돼요?”</p>`,[['지구로 가기',ending],['이상한 빛 따라가기',toStar,'alt']],1)}
 function toStar(){S.fl.win=1;S.done.home=1;snd('mission');save(1);full('<h2>두달별</h2><p>다음 이야기, 4편으로 이어져요. 화성 마을은 그대로 남아 있어서 언제든 다시 올 수 있어요.</p>',[['빛을 따라가기',()=>{pend.finally(()=>0);setTimeout(()=>{location.href='../star/'},350)}],['화성에 더 있기',()=>{mode='play';enter()},'alt']],1)}
 function actions(){const p=me(),L=[];if(mode!=='play')return L;for(const o of objs(S.map)){if(!ACT[o.k])continue;const d=rd(p,o);if(d<.8)ACT[o.k](o,(pr,l,f)=>L.push({pr:pr-d,l,f,ob:o}))}
